@@ -23,6 +23,8 @@ DEVICE_SAIDA=AA:BB:CC:DD:EE:02
 
 No **coletor**, usar os mesmos MACs e token e indicar em `TIME_CLOCK_API_URL` a URL completa da rota de ingestão. Para um terminal compartilhado, repetir seu MAC nas duas variáveis. Cada variável aceita múltiplos MACs separados por vírgula. Quando o endereço em uso falha, o coletor repete a descoberta. Se uma VLAN bloquear multicast, colocar o coletor na mesma rede do terminal ou usar a configuração anterior por URL. As configurações antigas continuam disponíveis quando ambas as variáveis de direção estão vazias.
 
+Quando o Ubuntu alcança o terminal por HTTPS, mas a descoberta SADP falha, configure no `.env.hikvision` uma origem por MAC, por exemplo `HIKVISION_BASE_URL_AABBCCDDEE01=https://192.0.2.1`. Mantenha os MACs de direção, as credenciais e a configuração TLS. O coletor verifica a identidade do equipamento nesse endereço. Se o IP mudar, atualize a URL ou remova a variável para retomar a descoberta automática.
+
 Configure o login de entrada em `USERNAME_ENTRADA` e `PASSWORD_ENTRADA`, e o de saída em `USERNAME_SAIDA` e `PASSWORD_SAIDA`. Para um MAC compartilhado, preencha apenas o par de entrada. Os pares fixos têm prioridade sobre as credenciais antigas. A chave TLS e os códigos de batida podem ser específicos de cada aparelho. Para sobrescrever um valor comum, acrescentar à variável o MAC em maiúsculas sem separadores, por exemplo `HIKVISION_PUBLIC_KEY_PIN_AABBCCDDEE02`.
 
 1. Rodar `npm run hikvision:read -- --watch` com a lista de aparelhos. Usar `HIKVISION_EVENT_TYPES=5:75` nos dois aparelhos. O MAC determina a direção conforme DEVICE_ENTRADA e DEVICE_SAIDA. Eventos sem matrícula e códigos fora da lista são ignorados no envio.

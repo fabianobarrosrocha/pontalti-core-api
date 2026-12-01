@@ -160,3 +160,12 @@ test("boot antes do terminal, troca de IP em execução e nova descoberta após 
     delete process.env.CLOCK_BOOT_TEST_PASSWORD;
   }
 });
+
+test("endereço HTTPS por MAC funciona com entrada e saída e mantém descoberta para os demais", () => {
+  const config = { DEVICE_ENTRADA: "AA:BB:CC:DD:EE:01", DEVICE_SAIDA: "AA:BB:CC:DD:EE:02",
+    HIKVISION_BASE_URL_AABBCCDDEE01: "https://192.0.2.1" };
+  const devices = configuredDevices(config);
+  assert.equal(devices[0].url, config.HIKVISION_BASE_URL_AABBCCDDEE01);
+  assert.equal(devices[1].url, undefined);
+  assert.throws(() => configuredDevices({ ...config, HIKVISION_BASE_URL_AABBCCDDEE01: "http://192.0.2.1" }), /HTTPS/);
+});
