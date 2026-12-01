@@ -43,7 +43,7 @@ const getEmployeesWorkHours = async (filters: WorkHourFilters) => {
       where: whereClause,
       select: selectedFields,
       orderBy: {
-        created_at: 'asc'
+        clock_in: 'asc'
       }
     })
 

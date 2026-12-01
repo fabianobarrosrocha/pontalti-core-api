@@ -4,3 +4,7 @@ node_modules
 dist
 *.xlsx
 .~lock.*
+
+.env.hikvision
+.hikvision-state/
+.hikvision-pilot/

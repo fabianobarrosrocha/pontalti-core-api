@@ -4,6 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "hikvision:read": "ts-node src/tasks/hikvision/read.ts",
+    "hikvision:pilot": "ts-node src/tasks/hikvision/pilot.ts",
+    "hikvision:status": "ts-node src/tasks/hikvision/status.ts",
+    "hikvision:install-boot": "bash scripts/install-hikvision-boot.sh",
+    "hikvision:sync": "ts-node src/tasks/hikvision/sync.ts",
+    "test:hikvision": "node --test -r ts-node/register src/tasks/hikvision/read.test.ts",
+    "test:time-clock": "node --test -r ts-node/register src/modules/v1/time-clock/time-clock.test.ts",
     "cora:check": "ts-node src/tasks/cora-check.ts",
     "cora:webhook": "ts-node src/tasks/cora-webhook.ts",
     "test:banking": "node --test --test-concurrency=1 -r ts-node/register -r tsconfig-paths/register src/modules/v1/banking/banking.test.ts src/modules/v1/banking/payment.test.ts src/modules/v1/banking/banking-domain.test.ts src/modules/v1/banking/banking-statement.test.ts src/integrations/cora/client.test.ts src/integrations/cora/webhooks.test.ts",

@@ -4,6 +4,8 @@ import workHourService from "./work-hour-service";
 import { CustomRequest } from "@pontalti/types/common.types";
 
 const routes = Router();
+const parseLocalDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00") : new Date(value);
 
 routes.post('/', (req: CustomRequest, res: Response, next: NextFunction) => {
   workHourService.createWorkHour(req.user, req.body.datetime)
@@ -27,8 +29,8 @@ routes.get('/', (req: Request, res: Response, next: NextFunction) => {
 
   const filters = {
     employee_id: Number(employee_id),
-    startDate: new Date(startDate.toString()),
-    endDate: new Date(endDate.toString())
+    startDate: parseLocalDate(startDate.toString()),
+    endDate: parseLocalDate(endDate.toString())
   } 
 
   workHourService.getWorkHours(filters)
@@ -45,7 +47,7 @@ routes.get('/by-day', (req: Request, res: Response, next: NextFunction) => {
   let { day, employee_id } = req.query
   if(!day || !employee_id) return next(createHttpError(new Error("day or employee_id not provided")))
 
-  workHourService.getEmployeeWorkHourByDay(new Date(day as string), Number(employee_id))
+  workHourService.getEmployeeWorkHourByDay(parseLocalDate(day.toString()), Number(employee_id))
     .then(result => {
       res.json(result)
     })
@@ -75,11 +77,7 @@ routes.get('/report', (req: Request, res: Response, next: NextFunction) => {
     return next(httpError);
   }
 
-  // Datas vêm como yyyy-MM-dd e devem ser interpretadas no fuso local do
-  // servidor (não UTC) para evitar que o range volte um dia em fuso negativo.
-  const parseLocalDate = (value: string): Date => {
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
-  };
+
 
   workHourService.getWorkHoursReport(
     parseLocalDate(startDate.toString()),

@@ -10,13 +10,17 @@ import { startCoraPayrollWorker } from "./src/tasks/cora-payroll-worker";
 import { createInternalFinanceRouter } from "./src/modules/v1/customer-finance/routes";
 import { startCustomerDepositWorker } from "./src/tasks/customer-deposit-worker";
 
+import { integration as timeClockIntegration, reviews as timeClockReviews } from "./src/modules/v1/time-clock/routes";
+
 const app = express();
 app.use('/api/v1/banking/payables/:id/receipts', AuthenticationHandler, express.json({ limit: '3mb' }));
 app.use(express.json())
 app.use('/api/v1/banking/webhook', createBankingWebhook());
 app.use('/api/v1/commerce-finance', createInternalFinanceRouter());
 
+app.use("/api/v1/integrations/time-clock", timeClockIntegration);
 app.use(AuthenticationHandler)
+app.use("/api/v1/time-clock/reviews", timeClockReviews);
 
 app.get('/', (req: Request, res: Response) => {
   return res.sendStatus(401);
@@ -34,7 +38,7 @@ app.use('/api/v1', versionRoutes)
 app.use(ErrorHandler);
 
 const port = Number(process.env.PORT ?? 3001);
-app.listen(port, () => {
+app.listen(port, process.env.API_BIND_HOST, () => {
   console.log(`🚀 Server running at http://localhost:${port}`);
   startSalesForecastCron();
   startCoraPayrollWorker();

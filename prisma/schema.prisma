@@ -122,19 +122,20 @@ model Customers {
 }
 
 model Employees {
-  id             Int       @id @default(autoincrement())
-  email          String    @unique
+  terminalBadges TerminalBadge[]
+  id             Int             @id @default(autoincrement())
+  email          String          @unique
   name           String
   phone          String
   cel_number     String
-  cpf            String    @unique
+  cpf            String          @unique
   classification Int
   birth_date     DateTime?
   admission      DateTime
   salary         Float?
   dismissal_date DateTime?
-  created_at     DateTime  @default(now())
-  updated_at     DateTime  @updatedAt
+  created_at     DateTime        @default(now())
+  updated_at     DateTime        @updatedAt
 
   schedules              Schedules[]
   workHours              WorkHours[]
@@ -1180,4 +1181,36 @@ model CustomerFinanceBankEntry {
 
   @@unique([connection_key, remote_id])
   @@index([environment, occurred_at])
+}
+
+model TerminalPunch {
+  id             Int       @id @default(autoincrement())
+  mac            String
+  serial         String
+  badge          String
+  role           String
+  occurredAt     DateTime
+  receivedAt     DateTime  @default(now())
+  employeeId     Int?
+  direction      String?
+  workHourId     Int?
+  issue          String?
+  affectedHourId Int?
+  reviewedBy     Int?
+  reviewedAt     DateTime?
+  reviewNote     String?
+  correctedTime  DateTime?
+
+  @@unique([mac, serial])
+  @@index([employeeId, occurredAt])
+  @@index([issue])
+}
+
+model TerminalBadge {
+  mac        String
+  badge      String
+  employeeId Int
+  employee   Employees @relation(fields: [employeeId], references: [id])
+
+  @@id([mac, badge])
 }

@@ -1151,9 +1151,9 @@ async function main() {
 
 main()
   .catch((error) => {
-    console.log(error);
+    console.error(error);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await dbClient.$disconnect();
-    process.exit(0);
   });

@@ -1,11 +1,16 @@
+import prisma from "@pontalti/lib/prisma";
+import { lockEmployee } from "../../time-clock/service";
+import { startAndEndOfDate } from "@pontalti/utils/helper";
 import repository from "@pontalti/repository/work-hour";
 import employeeRepository from "@pontalti/repository/employee"
 import { WorkHourFilters } from "@pontalti/types/work-hour.types";
 import { User } from "@pontalti/types/user.types";
 
-const calculateHoursWorked = (registros: { clock_in: Date; clock_out: Date }[]) => {
+const workDay = (time: Date) => time.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+
+const calculateHoursWorked = (registros: { clock_in: Date; clock_out: Date }[], pendingDays: Set<string>) => {
   const groupedByDate = registros.reduce((acc, curr) => {
-    const dateKey = curr.clock_in.toISOString().split('T')[0];
+    const dateKey = workDay(curr.clock_in);
     if (!acc[dateKey]) {
       acc[dateKey] = [];
     }
@@ -18,11 +23,11 @@ const calculateHoursWorked = (registros: { clock_in: Date; clock_out: Date }[]) 
     const firstClockIn = dayWorkHours[0].clock_in;
     const lastClockOut = dayWorkHours[dayWorkHours.length - 1].clock_out;
 
-    if (!lastClockOut) {
+    if (pendingDays.has(date) || dayWorkHours.some(period => !period.clock_out)) {
       return {
         primeiroPonto: firstClockIn,
-        ultimoPonto: "Sem ponto de saída",
-        totalHoras: 'Não é possível calcular',
+        ultimoPonto: lastClockOut ?? "Sem ponto de saída",
+        totalHoras: pendingDays.has(date) ? "Pendente de ajuste" : "Não é possível calcular",
       };
     }
 
@@ -45,26 +50,31 @@ const calculateHoursWorked = (registros: { clock_in: Date; clock_out: Date }[]) 
 };
 
 const createWorkHour = async (user: Omit<User, "password">, datetime?: Date) => {
-  try {
-    const time = datetime ? datetime : new Date()
-    const employee = await employeeRepository.getEmployeeByEmail(user.email);
-    if (!employee) throw new Error();
-    const workHours = await repository.getTodayEmployeeWorkHour(employee.id);
-    if (workHours.length >= 1) {
-      const lastWorkHour = workHours[0]
-      const response = lastWorkHour.clock_out ?
-        await repository.createEmployeeWorkHour({ employee_id: employee.id, clock_in: time })
-        : updatePartialEmployeeWorkHour(lastWorkHour.id, { clock_out: time });
-      return response
+  const time = datetime ? new Date(datetime) : new Date();
+  const employee = await employeeRepository.getEmployeeByEmail(user.email);
+  if (!employee) throw new Error("Funcionário não encontrado.");
+  return prisma.$transaction(async tx => {
+    await lockEmployee(tx, employee.id);
+    const { startOfDay, endOfDay } = startAndEndOfDate(time);
+    const last = await tx.workHours.findFirst({ where: { employee_id: employee.id, clock_in: { gte: startOfDay, lte: endOfDay } },
+      orderBy: [{ clock_in: "desc" }, { id: "desc" }] });
+    if (last && !last.clock_out) {
+      if (time < last.clock_in) throw new Error("Saída anterior à entrada.");
+      return tx.workHours.update({ where: { id: last.id }, data: { clock_out: time } });
     }
-    return await repository.createEmployeeWorkHour({ employee_id: employee.id, clock_in: time });
-  } catch (e) {
-    throw e
-  }
+    return tx.workHours.create({ data: { employee_id: employee.id, clock_in: time }, include: { employee: true } });
+  });
 };
 
 const getWorkHours = async (filters: WorkHourFilters) => {
-  return calculateHoursWorked(await repository.getEmployeesWorkHours(filters));
+  const [hours, pending] = await Promise.all([
+    repository.getEmployeesWorkHours(filters),
+    prisma.terminalPunch.findMany({ where: {
+      employeeId: filters.employee_id, issue: { not: null },
+      occurredAt: { gte: startAndEndOfDate(filters.startDate).startOfDay, lte: startAndEndOfDate(filters.endDate).endOfDay }
+    }, select: { occurredAt: true } })
+  ]);
+  return calculateHoursWorked(hours, new Set(pending.map(p => workDay(p.occurredAt))));
 };
 
 const getEmployeeWorkHourById = async (id: number) => {
