@@ -19,6 +19,7 @@
     "start-dev": "ts-node-dev --ignore-watch node_modules --require tsconfig-paths/register index.ts",
     "prisma": "npx prisma migrate reset --force && npx prisma db push",
     "prisma-format": "npx prisma format",
+    "seed:time-clock-accounts": "ts-node src/tasks/load-prisma.ts --time-clock-account",
     "load-prisma": "ts-node ./src/tasks/load-prisma.ts",
     "test:customer-finance": "node --test --test-concurrency=1 -r ts-node/register -r tsconfig-paths/register src/modules/v1/customer-finance/customer-finance.test.ts"
   },

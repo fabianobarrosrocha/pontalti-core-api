@@ -1,10 +1,43 @@
 import { PrismaClient } from "@prisma/client"
-import userService from "@pontalti/modules/v1/auth/auth-service";
 import bcrypt from 'bcrypt'
 
 const dbClient = new PrismaClient();
 
+const timeClockEmails = ["funcionario2@pontalti.com", "funcionario1@pontalti.com"];
+
+async function seedTimeClockAccounts() {
+  await dbClient.$transaction(async (tx) => {
+    for (const email of timeClockEmails) {
+      const employee = await tx.employees.findUnique({
+        where: { email },
+        select: { id: true, email: true, name: true, cpf: true }
+      });
+      const demoNumber = email === "funcionario1@pontalti.com" ? 1 : 2;
+      if (!employee || employee.cpf !== `9876543210${demoNumber}`) {
+        console.log(`Conta de demonstração ignorada: funcionário de teste ausente para ${email}.`);
+        continue;
+      }
+      const user = await tx.users.upsert({
+        where: { email: employee.email },
+        update: {},
+        create: {
+          email: employee.email,
+          name: employee.name,
+          access_level: "standard",
+          password: await bcrypt.hash("123", 10)
+        },
+        select: { id: true, access_level: true }
+      });
+      if (user.access_level !== "standard") throw new Error("O e-mail de teste já pertence a uma conta com outro perfil.");
+      console.log(`Ponto Online: ${employee.email} | ID da conta: ${user.id} | ID do funcionário: ${employee.id}`);
+    }
+  });
+}
+
 async function main() {
+  const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === "--time-clock-account") return seedTimeClockAccounts();
+  if (args.length) throw new Error("Opção desconhecida. Use --time-clock-account para criar apenas as contas de ponto.");
   // Funções auxiliares
   function getRandomNumber(min: number, max: number) {
     return Number((Math.random() * (max - min) + min).toFixed(2));
@@ -263,6 +296,8 @@ async function main() {
       });
     }
   }
+
+  await seedTimeClockAccounts();
 
   // Criando localizações
   console.log("📍 Criando localizações...");
@@ -1133,7 +1168,7 @@ async function main() {
   
   console.log("🎉 Seeds criados com sucesso!");
   console.log("📊 Resumo dos dados criados:");
-  console.log(`   - ${userTypes.length} usuários`);
+  console.log(`   - ${userTypes.length + timeClockEmails.length} usuários`);
   console.log(`   - ${addressesData.length} endereços`);
   console.log(`   - 10 clientes`);
   console.log(`   - 8 funcionários`);

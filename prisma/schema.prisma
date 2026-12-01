@@ -294,6 +294,7 @@ enum TimeAdjustmentStatus {
 }
 
 model TimeAdjustmentRequest {
+  delete_period      Boolean              @default(false)
   id                 Int                  @id @default(autoincrement())
   employee_id        Int
   work_hour_id       Int? // Referencia ao ponto especifico (null = novo ponto)
