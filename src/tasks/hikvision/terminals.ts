@@ -22,7 +22,15 @@ export function configuredDevices(env: NodeJS.ProcessEnv = process.env): Device[
         throw new Error("Preencha " + username + " e " + password + " para o terminal.");
       }
       const pinEnv = variable("HIKVISION_PUBLIC_KEY_PIN");
-      return { ...device, usernameEnv: directional ? username : variable("HIKVISION_USERNAME"),
+      const urlKey = "HIKVISION_BASE_URL_" + device.mac.replace(/:/g, "");
+      const url = env[urlKey]?.trim();
+      if (url) {
+        const address = new URL(url);
+        if (address.protocol !== "https:" || address.username || address.password || address.pathname !== "/" || address.search || address.hash) {
+          throw new Error("Configure uma origem HTTPS sem credenciais em " + urlKey);
+        }
+      }
+      return { ...device, url, usernameEnv: directional ? username : variable("HIKVISION_USERNAME"),
         passwordEnv: directional ? password : variable("HIKVISION_PASSWORD"),
         pinEnv: env[pinEnv] ? pinEnv : undefined,
         eventTypes: env[variable("HIKVISION_EVENT_TYPES")]?.split(",").map(type => type.trim()) };
