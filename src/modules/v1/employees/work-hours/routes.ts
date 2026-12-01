@@ -3,6 +3,10 @@ import createHttpError from "http-errors";
 import workHourService from "./work-hour-service";
 import { CustomRequest } from "@pontalti/types/common.types";
 
+import employeeRepository from "@pontalti/repository/employee";
+
+import { requireAdmin } from "@pontalti/middlewares/require-admin";
+
 const routes = Router();
 const parseLocalDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T00:00:00") : new Date(value);
@@ -17,6 +21,19 @@ routes.post('/', (req: CustomRequest, res: Response, next: NextFunction) => {
       next(httpError)
     })
 })
+
+routes.get('/me', async (req: CustomRequest, res: Response, next: NextFunction) => {
+  try {
+    const { startDate, endDate } = req.query;
+    if (typeof startDate !== "string" || typeof endDate !== "string") throw createHttpError(400, "Informe o período.");
+    const employee = await employeeRepository.getEmployeeByEmail(req.user.email);
+    if (!employee) throw createHttpError(404, "Funcionário não encontrado.");
+    const hours = await workHourService.getWorkHours({
+      employee_id: employee.id, startDate: parseLocalDate(startDate), endDate: parseLocalDate(endDate)
+    });
+    res.json({ employeeId: employee.id, hours });
+  } catch (error) { next(error); }
+});
 
 routes.get('/', (req: Request, res: Response, next: NextFunction) => {
   console.log(req.query)
@@ -109,7 +126,7 @@ routes.patch('/:id', (req, res, next) => {
     })
 })
 
-routes.delete('/:id', (req, res, next) => {
+routes.delete('/:id', requireAdmin, (req, res, next) => {
   workHourService.deleteEmployeeWorkHour(Number(req.params.id))
     .then(result => {
       res.json(result)

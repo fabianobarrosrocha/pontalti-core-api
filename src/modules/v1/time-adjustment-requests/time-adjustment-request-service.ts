@@ -2,34 +2,15 @@ import { TimeAdjustmentRequestCreate, TimeAdjustmentStatus, TimeAdjustmentReques
 import repository from "@pontalti/repository/time-adjustment-request";
 
 const createRequest = async (employeeId: number, data: Omit<TimeAdjustmentRequestCreate, "employee_id">) => {
-  try {
-    // Validate that at least one change is proposed
-    if (!data.proposed_clock_in && !data.proposed_clock_out) {
-      throw new Error("Informe pelo menos uma alteracao (entrada ou saida).");
+  if (data.delete_period === true) {
+    if (!Number.isInteger(data.work_hour_id) || data.work_hour_id <= 0 || data.proposed_clock_in || data.proposed_clock_out) {
+      throw new Error("Selecione o período que deseja excluir.");
     }
-
-    // Check if there's already a pending request for this work hour (only if editing existing)
-    if (data.work_hour_id && data.work_hour_id > 0) {
-      const hasPending = await repository.hasPendingRequestForWorkHour(data.work_hour_id);
-      if (hasPending) {
-        throw new Error("Ja existe uma solicitacao pendente para este registro de ponto.");
-      }
-    }
-
-    const requestData: TimeAdjustmentRequestCreate = {
-      employee_id: employeeId,
-      work_hour_id: data.work_hour_id && data.work_hour_id > 0 ? data.work_hour_id : null,
-      original_clock_in: data.original_clock_in,
-      original_clock_out: data.original_clock_out || null,
-      proposed_clock_in: data.proposed_clock_in || null,
-      proposed_clock_out: data.proposed_clock_out || null,
-      reason: data.reason || undefined
-    };
-
-    return await repository.createRequest(requestData);
-  } catch (e) {
-    throw e;
+  } else if (!data.proposed_clock_in && !data.proposed_clock_out) {
+    throw new Error("Informe pelo menos uma alteração (entrada ou saída).");
   }
+  return repository.createRequest({ ...data, employee_id: employeeId, delete_period: data.delete_period === true });
+
 };
 
 const getMyRequests = async (employeeId: number) => {
@@ -72,8 +53,8 @@ const reviewRequest = async (id: number, reviewData: TimeAdjustmentRequestReview
   );
 };
 
-const deleteRequest = async (id: number) => {
-  return await repository.deleteRequest(id);
+const deleteRequest = async (id: number, employeeId?: number) => {
+  return await repository.deleteRequest(id, employeeId);
 };
 
 export default {
